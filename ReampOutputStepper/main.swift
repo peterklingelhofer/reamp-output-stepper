@@ -75,15 +75,19 @@ func getDeviceName(deviceId: AudioDeviceID) throws -> String {
     mElement: kAudioObjectPropertyElementMain
   )
 
-  var cfName: CFString = "" as CFString
-  var dataSize: UInt32 = UInt32(MemoryLayout<CFString>.size)
+  var unmanagedName: Unmanaged<CFString>?
+  var dataSize: UInt32 = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
 
   try throwIfError(
-    AudioObjectGetPropertyData(deviceId, &address, 0, nil, &dataSize, &cfName),
+    AudioObjectGetPropertyData(deviceId, &address, 0, nil, &dataSize, &unmanagedName),
     "AudioObjectGetPropertyData(kAudioObjectPropertyName)"
   )
 
-  return cfName as String
+  guard let unmanagedName else {
+    return "Unknown Device"
+  }
+
+  return unmanagedName.takeUnretainedValue() as String
 }
 
 func getTotalOutputChannelCount(deviceId: AudioDeviceID) throws -> Int {
